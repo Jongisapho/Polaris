@@ -1,9 +1,18 @@
+# Describes what requests and responses look like
+
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
+MAX_TEXT_CHARS = 1000
+MAX_BATCH_SIZE = 100
+
 
 Label = Literal["negative", "neutral", "positive"]
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+Text = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TEXT_CHARS),
+]
 
 class PredictRequest(BaseModel):
     text: Text
@@ -11,13 +20,13 @@ class PredictRequest(BaseModel):
 
 class Prediction(BaseModel):
     label: Label
-    confidence:float
+    confidence: float
 
 class PredictResponse(Prediction):
     model: str
 
 class BatchPredictRequest(BaseModel):
-    texts: Annotated[list[Text], Field(min_length=1, max_length=100)]
+    texts: Annotated[list[Text], Field(min_length=1, max_length=MAX_BATCH_SIZE)]
     model: str = "bilstm"
 
 class BatchPredictResponse(BaseModel):
