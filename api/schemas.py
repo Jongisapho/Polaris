@@ -1,13 +1,11 @@
 # Describes what requests and responses look like
 
-from typing import Annotated, Literal
+from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints
+from sentiment_core.labels import Label
 
 MAX_TEXT_CHARS = 1000
 MAX_BATCH_SIZE = 100
-
-
-Label = Literal["negative", "neutral", "positive"]
 
 Text = Annotated[
     str,
