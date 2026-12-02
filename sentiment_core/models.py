@@ -3,6 +3,7 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 import torch
 import torch.nn.functional as F
+
 from sentiment_core.architecture import BiLSTMClassifier
 from sentiment_core.preprocessing import Vocabulary
 from sentiment_core.labels import LABELS, Label
@@ -101,15 +102,23 @@ class BiLSTMSentimentModel(SentimentModel):
             weights_path=directory / "best_model.pt"
         )
     
-    def predict(self, text:str) -> tuple[Label, float]:
-        ids = self._vocab.encode(text)
-        input_tensor = torch.tensor([ids], dtype=torch.long) # adding batch dimension
+    def predict_batch(self, texts: list[str], batch_size: int = 64 ) -> list[tuple[Label, float]]:
+        results: list[tuple[Label, float]] = []
 
-        with torch.no_grad():
-            logits = self._model(input_tensor)
-            probs = F.softmax(logits, dim=1)
+        for start in range(0, len(texts), batch_size):
+            chunk =  texts[start : start + batch_size]
 
-        confidence, predicted_idx = torch.max(probs, dim=1)
-        label = LABELS[int(predicted_idx.item())]
+            ids = [self._vocab.encode(text) for text in chunk]
+            input_tensor = torch.tensor(ids, dtype=torch.long)
 
-        return label, confidence.item()
+            with torch.no_grad():
+                probs = F.softmax(self._model(input_tensor), dim=1)
+
+            confidences, indices = torch.max(probs, dim=1)
+            for index, confidence in zip(indices.tolist(), confidences.tolist()):
+                results.append((LABELS[index], confidence))
+
+        return results
+
+    def predict(self, text: str) -> tuple[Label, float]:
+        return self.predict_batch([text])[0]
