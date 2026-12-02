@@ -30,7 +30,7 @@
 |--------|----------|----------|----------|-----|
 | 20     | 25       | 27       | 29       | 35  |
 
-The previous default `max_len=40` pads every tweet unnecessarily.
+An earlier default of `max_len=40` would have padded every tweet unnecessarily, so `max_len` was set to 30.
 
 ## Vocabulary (lowercased whitespace tokens, train only)
 - Distinct tokens: 91,632
@@ -43,21 +43,35 @@ The previous default `max_len=40` pads every tweet unnecessarily.
 | 3        | 19,568          |
 | 5        | 12,331          |
 
+The trained vocabulary has 30,307 entries: the 30,305 words with `min_freq=2`, plus the `<pad>` and `<unk>` tokens.
+
 Most frequent tokens are function words (`the`, `to`, `in`, `a`) and the `@user` placeholder.
 
 ## Tokenization observations
 - Punctuation stays attached to words ("Hogwarts.", "Thursday,", "night!!!"), so variants of the same word get separate entries.
 - Quote characters are attached to the first and last tokens of some tweets.
 - Hashtags are mostly unique (e.g. `#HappyBirthdayRemusLupin`) and fall below `min_freq`, becoming `<unk>` even when they carry sentiment.
-- `may` and `tomorrow` are unusually frequent (6,408 and 4,497 occurrences), which may point to time-bound or event-driven data collection. To check with a sample of tweets.
+- `may` and `tomorrow` are unusually frequent (6,408 and 4,497 occurrences), which may point to time-bound or event-driven data collection. Not yet investigated.
 - Neutral tweets are often factual reporting (sports lineups, news), unlike opinion-style positive/negative tweets.
 - These issues affect the BiLSTM only. VADER works on raw text, including capitalization and punctuation, so it receives unmodified text.
 
-## Decisions (initial; revisit using validation results)
+## Decisions
 
-| Decision     | Value                            | Evidence                                           |
-|--------------|----------------------------------|----------------------------------------------------|
-| `max_len`    | 30                               | Covers over 99% of tweets (99th pct = 29)          |
-| `min_freq`   | 2                                | About 19.6k words; limits embedding size and noise |
-| Metrics      | Macro-F1 plus per-class F1       | Class imbalance and train/test shift               |
-| Class weights| To be tested in training         | Negative is a minority in train (15.5%)            |
+| Decision      | Value                       | Evidence                                              |
+|---------------|-----------------------------|-------------------------------------------------------|
+| `max_len`     | 30                          | Covers over 99% of tweets (99th pct = 29)             |
+| `min_freq`    | 2                           | About 30.3k words (30,307 with special tokens)        |
+| Metrics       | Macro-F1 plus per-class F1  | Class imbalance and train/test shift                  |
+| Class weights | Inverse frequency (baseline)| Negative is a minority in train (15.5%); unweighted run not yet compared |
+| Baseline seed | 2026                        | See `checkpoints/baseline/config.json`                |
+
+## Baseline run
+- BiLSTM, embedding 100, hidden 128, no dropout, Adam (lr 1e-3), batch 64
+- Early stopping on validation macro-F1 (patience 3); best epoch 5 of 8
+- Best validation macro-F1: 0.6076 (reproduced exactly by the loaded checkpoint)
+- Training loss kept falling while validation loss rose from epoch 3, so the model overfits early. Validation loss and macro-F1 pick different best epochs, so the BiLSTM's confidence values are likely overconfident.
+- Test split not used yet.
+
+## Open questions
+- Does unweighted loss, dropout, a regex tokenizer or pretrained embeddings improve the BiLSTM? Not yet tested.
+- How large is the validation-to-test drop for each model, and which classes drive it?
