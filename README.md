@@ -1,12 +1,11 @@
 # Polaris
 
-Comparing a rule-based sentiment model (VADER) against a deep learning model (BiLSTM) as part of Honours research, built into a distributed pipeline: Python (FastAPI) for model inference, Java (Spring Boot) for ingestion and orchestration, PostgreSQL for result storage.
+Comparing a rule-based sentiment model (VADER) against a deep learning model (BiLSTM) as part of Honours research, served through a FastAPI service.
 
 ## Status
 - Phase 1: Python ML core (VADER and BiLSTM behind a shared interface, training, checkpoint loading): complete
 - Phase 2: FastAPI inference service with batched BiLSTM inference: complete
-- Phase 3: Java Spring Boot gateway: next
-- Later: queue, PostgreSQL persistence, final evaluation of both models on the test split
+- Next: evaluation of both models on validation and test, PostgreSQL persistence, rate limiting, Docker Compose, CI
 
 ## Structure
 - `sentiment_core/` - model code: labels, preprocessing, BiLSTM architecture, VADER and BiLSTM models, data loading, training
