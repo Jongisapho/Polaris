@@ -75,3 +75,12 @@ Most frequent tokens are function words (`the`, `to`, `in`, `a`) and the `@user`
 ## Open questions
 - Does unweighted loss, dropout, a regex tokenizer or pretrained embeddings improve the BiLSTM? Not yet tested.
 - How large is the validation-to-test drop for each model, and which classes drive it?
+
+## Predictions made before running the test split
+Estimated from the validation confusion matrices, assuming each model keeps the
+same per-class error rates and only the class mix changes (test: 32.3% negative,
+48.3% neutral, 19.3% positive):
+- BiLSTM macro-F1 around 0.62, VADER around 0.55. The gap should survive the shift.
+- BiLSTM negative precision rises from 0.42 to about 0.63.
+- Positive precision falls for both models: BiLSTM about 0.50, VADER about 0.35.
+- A result far from these means the test tweets differ in more than class mix.
