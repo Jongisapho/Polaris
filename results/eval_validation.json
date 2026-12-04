@@ -1,0 +1,134 @@
+{
+  "split": "validation",
+  "num_texts": 2000,
+  "checkpoint": "checkpoints/baseline",
+  "evaluated_at": "2026-12-04T10:05:33+00:00",
+  "results": {
+    "vader": {
+      "accuracy": 0.5725,
+      "macro_f1": 0.5601528702511102,
+      "macro_recall": 0.5976739505220517,
+      "per_class": {
+        "negative": {
+          "precision": 0.45670995670995673,
+          "recall": 0.6762820512820513,
+          "f1": 0.5452196382428941,
+          "support": 312
+        },
+        "neutral": {
+          "precision": 0.6431297709923665,
+          "recall": 0.3878020713463751,
+          "f1": 0.4838478104809763,
+          "support": 869
+        },
+        "positive": {
+          "precision": 0.5887573964497042,
+          "recall": 0.7289377289377289,
+          "f1": 0.6513911620294599,
+          "support": 819
+        }
+      },
+      "confusion": [
+        [
+          211,
+          38,
+          63
+        ],
+        [
+          178,
+          337,
+          354
+        ],
+        [
+          73,
+          149,
+          597
+        ]
+      ]
+    },
+    "bilstm": {
+      "accuracy": 0.6255,
+      "macro_f1": 0.6075545758749404,
+      "macro_recall": 0.632468621392672,
+      "per_class": {
+        "negative": {
+          "precision": 0.4209445585215606,
+          "recall": 0.657051282051282,
+          "f1": 0.5131414267834794,
+          "support": 312
+        },
+        "neutral": {
+          "precision": 0.6533665835411472,
+          "recall": 0.6029919447640967,
+          "f1": 0.6271693596648713,
+          "support": 869
+        },
+        "positive": {
+          "precision": 0.7341772151898734,
+          "recall": 0.6373626373626373,
+          "f1": 0.6823529411764706,
+          "support": 819
+        }
+      },
+      "confusion": [
+        [
+          205,
+          75,
+          32
+        ],
+        [
+          188,
+          524,
+          157
+        ],
+        [
+          94,
+          203,
+          522
+        ]
+      ]
+    },
+    "always_neutral": {
+      "accuracy": 0.4345,
+      "macro_f1": 0.20192866271639365,
+      "macro_recall": 0.3333333333333333,
+      "per_class": {
+        "negative": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 312
+        },
+        "neutral": {
+          "precision": 0.4345,
+          "recall": 1.0,
+          "f1": 0.6057859881491809,
+          "support": 869
+        },
+        "positive": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 819
+        }
+      },
+      "confusion": [
+        [
+          0,
+          312,
+          0
+        ],
+        [
+          0,
+          869,
+          0
+        ],
+        [
+          0,
+          819,
+          0
+        ]
+      ]
+    }
+  }
+}
