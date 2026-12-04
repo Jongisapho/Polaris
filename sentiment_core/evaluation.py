@@ -57,3 +57,71 @@ def evaluate_predictions(y_true: list[int], y_pred: list[int]) -> EvaluationResu
         per_class=per_class,
         confusion=confusion_matrix(y_true, y_pred, labels=class_ids).tolist(),
     )
+
+@dataclass(frozen=True)
+class BootstrapComparison:
+    interval_a: tuple[float, float]
+    interval_b: tuple[float, float]
+    difference_interval: tuple[float, float]
+    share_a_better: float
+
+
+def _confusion_counts(truth: np.ndarray, predicted: np.ndarray, n_classes: int) -> np.ndarray:
+    flat = np.bincount(truth * n_classes + predicted, minlength=n_classes * n_classes)
+    return flat.reshape(n_classes, n_classes)
+
+
+def macro_f1_from_confusion(confusion: np.ndarray) -> float:
+    true_positives = np.diag(confusion).astype(float)
+    denominator = (confusion.sum(axis=0) + confusion.sum(axis=1)).astype(float)
+    f1 = np.divide(
+        2 * true_positives,
+        denominator,
+        out=np.zeros_like(true_positives),
+        where=denominator > 0,
+    )
+    return float(f1.mean())
+
+
+def bootstrap_macro_f1(
+    y_true: list[int],
+    preds_a: list[int],
+    preds_b: list[int],
+    n_resamples: int = 2000,
+    seed: int = 0,
+    confidence: float = 0.95,
+) -> BootstrapComparison:
+    n_classes = len(LABELS)
+
+    if not (len(y_true) == len(preds_a) == len(preds_b)):
+        raise ValueError("y_true and both prediction lists must have the same length.")
+    if not y_true:
+        raise ValueError("Cannot bootstrap an empty list of predictions.")
+    if not 0 < confidence < 1:
+        raise ValueError("confidence must be strictly between 0 and 1.")
+
+    truth, a, b = (np.asarray(values, dtype=int) for values in (y_true, preds_a, preds_b))
+    for values in (truth, a, b):
+        if values.min() < 0 or values.max() >= n_classes:
+            raise ValueError(f"Labels and predictions must be class ids 0..{n_classes - 1}.")
+
+    rng = np.random.default_rng(seed)
+    scores_a = np.empty(n_resamples)
+    scores_b = np.empty(n_resamples)
+    for i in range(n_resamples):
+        picked = rng.integers(0, len(truth), size=len(truth))
+        scores_a[i] = macro_f1_from_confusion(_confusion_counts(truth[picked], a[picked], n_classes))
+        scores_b[i] = macro_f1_from_confusion(_confusion_counts(truth[picked], b[picked], n_classes))
+
+    tail = (1 - confidence) / 2
+
+    def interval(values: np.ndarray) -> tuple[float, float]:
+        return float(np.quantile(values, tail)), float(np.quantile(values, 1 - tail))
+
+    difference = scores_a - scores_b
+    return BootstrapComparison(
+        interval_a=interval(scores_a),
+        interval_b=interval(scores_b),
+        difference_interval=interval(difference),
+        share_a_better=float((difference > 0).mean()),
+    )
