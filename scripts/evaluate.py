@@ -13,13 +13,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from sentiment_core.data import load_splits
-from sentiment_core.evaluation import LABEL_TO_ID, EvaluationResult, evaluate_predictions
+from sentiment_core.evaluation import (
+    LABEL_TO_ID,
+    BootstrapComparison,
+    EvaluationResult,
+    bootstrap_macro_f1,
+    evaluate_predictions,
+)
 from sentiment_core.labels import LABELS
 from sentiment_core.models import SentimentModel, BiLSTMSentimentModel, VaderSentimentModel
 
 DEFAULT_CHECKPOINT = "checkpoints/baseline"
 RESULTS_DIR = Path("results")
 NEUTRAL_ID = LABEL_TO_ID["neutral"]
+
+N_RESAMPLES = 2000
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -50,8 +58,24 @@ def print_confusions(results: dict[str, EvaluationResult]) -> None:
         for s, row in zip(short, r.confusion):
             print(f"{s:<6}" + "".join(f"{v:>8}" for v in row))
 
+def print_bootstrap(comparison: BootstrapComparison) -> None:
+    low_a, high_a = comparison.interval_a
+    low_b, high_b = comparison.interval_b
+    low_d, high_d = comparison.difference_interval
+    print(f"\nMacro-F1, 95% bootstrap intervals ({N_RESAMPLES} resamples of the tweets)")
+    print(f"  bilstm           {low_a:.3f} to {high_a:.3f}")
+    print(f"  vader            {low_b:.3f} to {high_b:.3f}")
+    print(f"  bilstm - vader   {low_d:+.3f} to {high_d:+.3f}")
+    print(f"  bilstm ahead in {comparison.share_a_better:.1%} of resamples")
 
-def save(split: str, count: int, checkpoint: str, results: dict[str, EvaluationResult]) -> None:
+
+def save(
+    split: str,
+    count: int,
+    checkpoint: str,
+    results: dict[str, EvaluationResult],
+    comparison: BootstrapComparison,
+) -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
     path = RESULTS_DIR / f"eval_{split}.json"
     payload = {
@@ -60,10 +84,15 @@ def save(split: str, count: int, checkpoint: str, results: dict[str, EvaluationR
         "checkpoint": checkpoint,
         "evaluated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "results": {name: asdict(r) for name, r in results.items()},
+        "bootstrap": {
+            "model_a": "bilstm",
+            "model_b": "vader",
+            "n_resamples": N_RESAMPLES,
+            **asdict(comparison),
+        },
     }
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"\nSaved {path}")
-
 
 def main() -> None:
     args = parse_args()
@@ -82,18 +111,25 @@ def main() -> None:
         "bilstm": BiLSTMSentimentModel.from_checkpoint(args.checkpoint),
     }
 
+    predictions: dict[str, list[int]] = {}
     results: dict[str, EvaluationResult] = {}
     for name, model in models.items():
         started = time.perf_counter()
-        predictions = predict_ids(model, texts)
+        predictions[name] = predict_ids(model, texts)
         print(f"{name}: scored {len(texts)} texts in {time.perf_counter() - started:.1f}s")
-        results[name] = evaluate_predictions(labels, predictions)
+        results[name] = evaluate_predictions(labels, predictions[name])
 
     results["always_neutral"] = evaluate_predictions(labels, [NEUTRAL_ID] * len(labels))
 
+    comparison = bootstrap_macro_f1(
+        labels, predictions["bilstm"], predictions["vader"], n_resamples=N_RESAMPLES
+    )
+
     print_table(args.split, len(texts), results)
     print_confusions(results)
-    save(args.split, len(texts), args.checkpoint, results)
+    print_bootstrap(comparison)
+    save(args.split, len(texts), args.checkpoint, results, comparison)
+
 
 
 if __name__ == "__main__":

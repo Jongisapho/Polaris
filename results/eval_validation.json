@@ -2,7 +2,7 @@
   "split": "validation",
   "num_texts": 2000,
   "checkpoint": "checkpoints/baseline",
-  "evaluated_at": "2026-12-04T10:05:33+00:00",
+  "evaluated_at": "2026-12-04T16:46:37+00:00",
   "results": {
     "vader": {
       "accuracy": 0.5725,
@@ -130,5 +130,23 @@
         ]
       ]
     }
+  },
+  "bootstrap": {
+    "model_a": "bilstm",
+    "model_b": "vader",
+    "n_resamples": 2000,
+    "interval_a": [
+      0.5847635366653308,
+      0.6298492235377627
+    ],
+    "interval_b": [
+      0.5375445228611649,
+      0.5823479215236769
+    ],
+    "difference_interval": [
+      0.020201022704040564,
+      0.07535421131286806
+    ],
+    "share_a_better": 1.0
   }
 }
